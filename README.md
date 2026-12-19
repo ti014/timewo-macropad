@@ -1,33 +1,46 @@
 # timewo-macropad
 
-Firmware và ứng dụng cấu hình/nạp firmware cho bàn phím macro BLE dùng ESP32.
-Một firmware chung cho nhiều board; tên Bluetooth, số nút, GPIO và thời gian nút
-là cấu hình lưu trên board, đổi trong app mà không cần build hay nạp lại.
+Biến board ESP32 và vài nút nhấn thành bàn phím Bluetooth. Bạn có thể gán hai nút
+để lùi và tiến khi trình chiếu mà không cần chạy ứng dụng cấu hình. Tên Bluetooth,
+chân GPIO và chức năng từng nút đều đổi được mà không phải nạp lại firmware.
+
+**Chưa có board?** [Mở trang cấu hình](https://ti014.github.io/timewo-macropad/),
+chọn `Khám phá bản mẫu` rồi thử ví dụ bên dưới. Không cần cài ứng dụng hay kết nối USB.
 
 <p align="center">
-  <img src="docs/images/ti-clicker.jpg" alt="Ti Clicker: ESP32-C3 Super Mini, 3 phím cơ trong vỏ in 3D" width="420">
+  <img src="docs/images/ti-clicker.jpg" alt="Ti Clicker vỏ xanh, hai phím đỏ ghi PG UP và PG DN cạnh một phím đen" width="420">
 </p>
 
-Ti Clicker, sản phẩm hoàn thiện: ESP32-C3 Super Mini trong vỏ in 3D, 3 phím cơ
-(PgUp, PgDn và một phím tùy chọn), dùng làm remote trình chiếu qua Bluetooth.
+Đây là **Ti Clicker**, chiếc điều khiển trình chiếu dùng ESP32-C3 Super Mini:
+hai phím chuyển trang (PgUp/PgDn) và một phím tùy chọn.
 
-**Tải về:** [bản mới nhất cho Windows](https://github.com/ti014/timewo-macropad/releases/latest).
-Tải file `.zip`, giải nén **cả EXE và thư mục `firmware/` cạnh EXE**, rồi chạy app;
-không cần cài Python. Link trên trỏ tới release đã công khai, không phải bản draft.
-Hướng dẫn và ảnh cửa sổ chính/hộp nạp bên dưới dùng giao diện **v0.11.1**;
-nếu bản tải về còn là v0.11.0, giao diện sẽ khác.
+## Thử gán nút chuyển trang
 
-**Nạp và cấu hình trên trình duyệt, không cần cài gì:**
-[ti014.github.io/timewo-macropad](https://ti014.github.io/timewo-macropad/).
-Mở bằng Chrome hoặc Edge trên máy tính, cắm board qua USB, bấm `Kết nối board USB`.
-Luồng 6 bước: kết nối → firmware → nút/GPIO → chức năng → kiểm tra → hoàn tất.
-Board đang dùng được đọc cấu hình trước; không bắt buộc nạp lại firmware.
+1. Trong bản mẫu, chọn **Nút 1**. Nút này đang được gán `Ctrl+C`.
+2. Ở ô **Giá trị**, thay `Ctrl+C` bằng `Page_Down`. Nút 1 trên sơ đồ sẽ hiện `Page_Down`.
+3. Chọn **Lưu & kiểm tra nút**, rồi bấm nút 1 trên màn hình. Bộ đếm sẽ hiện **1/4**.
+
+Bản mẫu có bốn nút giả lập, khác với Ti Clicker ba nút trong ảnh. Thao tác trên chỉ
+thử cách gán phím: không ghi vào board và không điều khiển bài trình chiếu đang mở.
+
+## Bắt đầu với phần cứng
+
+- **Tự lắp:** xem [board và chip hỗ trợ](#board-và-chip-hỗ-trợ), rồi [đấu nút vào GPIO](#đấu-nối)
+  theo đúng mẫu board.
+- **Đã lắp board:** mở [trang cấu hình](https://ti014.github.io/timewo-macropad/)
+  bằng Chrome hoặc Edge trên máy tính. Dùng cáp USB truyền dữ liệu và chọn `Kết nối board USB`.
+  Nếu board đã chạy firmware của dự án, trang sẽ đọc cấu hình hiện có; không cần nạp lại.
+- **Dùng ứng dụng Windows:** tải tệp ZIP ở [bản phát hành mới nhất](https://github.com/ti014/timewo-macropad/releases/latest).
+  Giải nén cả gói để thư mục `firmware/` nằm cạnh EXE, rồi xem [cách kết nối trong app](#bắt-đầu-nhanh).
+  Không cần cài Python. Ảnh cửa sổ chính và hộp nạp bên dưới chụp từ v0.11.1; giao diện bản v0.11.0 có thể khác.
+
+### Cấu hình trên web
+
 Sơ đồ nút có bắt phím, phím nhanh, mẫu hành động, sao chép nút, hoàn tác và nhập/xuất
 JSON action (định dạng web, không phải profile EXE; không thay GPIO). Thay đổi chỉ
-được ghi khi bấm Lưu; trang đọc lại để đối chiếu. Có bản mẫu để khám phá không cần board,
-giao diện sáng/tối và bố cục màn hình nhỏ. Giữ phím cần firmware có `CAPS hold_key`.
-Web chỉ cấu hình các chức năng board tự chạy; mở app, website hay script vẫn cần
-app Windows. Các action đã có nhưng web không hỗ trợ vẫn được giữ nguyên.
+được ghi khi bấm Lưu; trang đọc lại để đối chiếu. Giữ phím cần firmware có `CAPS hold_key`.
+Web chỉ cấu hình các chức năng board tự chạy; mở ứng dụng hay website vẫn cần
+app Windows. Các hành động web không hỗ trợ vẫn được giữ nguyên.
 
 Chạy web cục bộ từ thư mục repo: `python -m http.server 8000 --directory web`, mở
 `http://localhost:8000/`. Kiểm tra UI/protocol bằng board mô phỏng tại
