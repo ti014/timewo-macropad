@@ -9,7 +9,9 @@ const ORDER = ["connect", "firmware", "pins", "actions", "test", "done"];
 const MODIFIERS = ["Ctrl", "Alt", "Shift", "Win"];
 // ponytail: accept native firmware key names only; add normalization with firmware support.
 const SPECIAL = new Set(["enter", "return", "tab", "space", "backspace", "delete", "insert", "home", "end", "page_up", "pageup", "page_down", "pagedown", "up", "down", "left", "right", "esc", "escape", "caps_lock", "print_screen", "prtsc", "plus", "media_volume_up", "media_volume_down", "media_volume_mute", "media_play_pause", ...Array.from({length: 24}, (_, i) => `f${i + 1}`)]);
-const PRESETS = [["Sao chép", 1, "Ctrl+C"], ["Dán", 1, "Ctrl+V"], ["Đổi cửa sổ", 1, "Alt+Tab"], ["Chụp vùng", 1, "Win+Shift+S"], ["Phát / dừng", 1, "media_play_pause"], ["Giảm âm", 1, "media_volume_down"], ["Tăng âm", 1, "media_volume_up"], ["Giữ Alt", 10, "Alt"]];
+const PRESETS = [["Sao chép", 1, "Ctrl+C"], ["Dán", 1, "Ctrl+V"], ["Đổi cửa sổ", 1, "Alt+Tab"], ["Chụp vùng", 1, "Win+Shift+S"], ["Giữ Alt", 10, "Alt"]];
+const MEDIA_KEYS = [["Phát / dừng", "media_play_pause"], ["Giảm âm", "media_volume_down"], ["Tăng âm", "media_volume_up"], ["Tắt tiếng", "media_volume_mute"]];
+const CAPTURE_NAMES = {" ": "Space", ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right", PageUp: "Page_Up", PageDown: "Page_Down", PrintScreen: "Print_Screen", CapsLock: "Caps_Lock", "+": "plus", ",": "", MediaPlayPause: "media_play_pause", AudioVolumeUp: "media_volume_up", AudioVolumeDown: "media_volume_down", AudioVolumeMute: "media_volume_mute"};
 const PIN_PRESETS = {macropad4: [3, 4, 5, 6], "ti-clicker": [7, 8, 9], "c3-nine": [0, 1, 3, 4, 5, 6, 7, 10, 20], s3: [4, 5, 6, 7], esp32: [25, 26, 27, 32]};
 const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -506,11 +508,11 @@ function updateEditor() {
   $("actionValue").hidden = kind === 10 || !VALUE_KINDS.has(kind);
   $("actionValue").disabled = host;
   $("holdValue").hidden = kind !== 10;
-  $("record").hidden = kind !== 1;
+  $("record").hidden = kind !== 1 && kind !== 3;
   $("quickPanel").hidden = kind !== 1 && kind !== 3;
   $("valueLabel").textContent = kind === 10 ? "Giữ đến khi nhả nút" : kind === 3 ? "Các bước, ngăn bằng dấu phẩy" : "Giá trị";
   $("actionValue").placeholder = kind === 3 ? "Ctrl+L,wait:300,Ctrl+C" : "Ctrl+C";
-  const help = {0: "Nút này không thực hiện hành động.", 1: "Gõ tổ hợp, bắt từ bàn phím hoặc dùng phím nhanh. Esc hủy bắt phím; Tab vẫn dùng để di chuyển giữa các ô.", 3: "Mỗi bước là một phím hoặc tổ hợp. wait:300 chờ 300 ms; tổng chờ tối đa 3 giây. Phím nhanh nối thêm một bước.", 4: "Board gửi Win+L để khóa Windows. Chức năng phụ thuộc hệ điều hành đích.", 6: "Board gửi Alt+F4 để đóng cửa sổ đang chọn. Kiểm tra tài liệu đã lưu trước khi dùng.", 10: "Giữ nút này để giữ modifier; nhả nút để nhả phím. Ví dụ giữ Alt ở nút 1, bấm Tab ở nút 2 nhiều lần."};
+  const help = {0: "Nút này không thực hiện hành động.", 1: "Gõ tổ hợp, bắt từ bàn phím hoặc dùng phím nhanh. Esc hủy bắt phím; Tab vẫn dùng để di chuyển giữa các ô.", 3: "Mỗi bước là một phím hoặc tổ hợp. wait:300 chờ 300 ms; tổng chờ tối đa 3 giây. Bắt phím và phím nhanh nối thêm một bước.", 4: "Board gửi Win+L để khóa Windows. Chức năng phụ thuộc hệ điều hành đích.", 6: "Board gửi Alt+F4 để đóng cửa sổ đang chọn. Kiểm tra tài liệu đã lưu trước khi dùng.", 10: "Giữ nút này để giữ modifier; nhả nút để nhả phím. Ví dụ giữ Alt ở nút 1, bấm Tab ở nút 2 nhiều lần."};
   $("actionHelp").textContent = host ? "Action cần bản EXE hoặc firmware khác. Web giữ nguyên mã và dữ liệu; chỉ thay nếu bạn chọn chức năng khác." : help[kind];
   $("actionError").textContent = host ? "" : validateAction(kind, value, info.maxValue) || "";
   $("actionValue").setAttribute("aria-invalid", String(!!$("actionError").textContent));
@@ -527,12 +529,21 @@ for (const modifier of MODIFIERS) {
   const button = document.createElement("button"); button.className = "secondary small"; button.textContent = modifier; button.setAttribute("aria-pressed", "false");
   button.addEventListener("click", () => { modifiers.has(modifier) ? modifiers.delete(modifier) : modifiers.add(modifier); updateEditor(); }); $("modifiers").append(button);
 }
+function appendEditorKey(key, withModifiers = false) {
+  const chord = (withModifiers ? [...MODIFIERS.filter((m) => modifiers.has(m)), key] : [key]).join("+");
+  const [kind, value] = draft[selected];
+  const next = kind === 3 && value.trim() ? `${value.trim()},${chord}` : chord;
+  const error = validateAction(kind, next, info.maxValue);
+  if (error) { say(error, "err"); return; }
+  cancelRecording(); modifiers.clear(); setAction(kind, next);
+}
 for (const key of ["A", "C", "V", "X", "Z", "S", "L", "Tab", "Enter", "Backspace", "Delete", "Esc", "Space", "F4", "F5", "Print_Screen"]) {
   const button = document.createElement("button"); button.className = "secondary small"; button.textContent = key === "Print_Screen" ? "Print Screen" : key;
-  button.addEventListener("click", () => {
-    const chord = [...MODIFIERS.filter((m) => modifiers.has(m)), key].join("+"); modifiers.clear();
-    const [kind, value] = draft[selected]; setAction(kind === 3 ? 3 : 1, kind === 3 && value.trim() ? `${value.trim()},${chord}` : chord);
-  }); $("quickKeys").append(button);
+  button.addEventListener("click", () => appendEditorKey(key, true)); $("quickKeys").append(button);
+}
+for (const [label, key] of MEDIA_KEYS) {
+  const button = document.createElement("button"); button.className = "secondary small"; button.textContent = label;
+  button.addEventListener("click", () => appendEditorKey(key)); $("mediaKeys").append(button);
 }
 for (const [label, kind, value] of PRESETS) {
   const button = document.createElement("button"); button.className = "secondary small"; button.textContent = label;
@@ -540,18 +551,20 @@ for (const [label, kind, value] of PRESETS) {
 }
 function cancelRecording() { recording = false; $("record").textContent = "Bắt phím"; }
 $("record").addEventListener("click", () => { recording = !recording; $("record").textContent = recording ? "Nhấn tổ hợp… (Esc hủy)" : "Bắt phím"; if (recording) $("record").focus(); });
-document.addEventListener("keydown", (event) => {
+$("record").addEventListener("blur", cancelRecording);
+$("record").addEventListener("keydown", (event) => {
   if (!recording) return;
   if (event.key === "Escape") { event.preventDefault(); cancelRecording(); return; }
   if (event.key === "Tab") { cancelRecording(); return; } // Preserve keyboard navigation; quick key assigns Tab.
   event.preventDefault(); event.stopPropagation();
-  if (["Control", "Alt", "Shift", "Meta"].includes(event.key) || event.repeat) return;
-  const names = {" ": "Space", ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right", PageUp: "Page_Up", PageDown: "Page_Down", PrintScreen: "Print_Screen", "+": "plus", ",": ""};
-  const key = names[event.key] ?? (event.key.length === 1 ? event.key.toUpperCase() : event.key);
-  const value = [event.ctrlKey && "Ctrl", event.altKey && "Alt", event.shiftKey && "Shift", event.metaKey && "Win", key].filter(Boolean).join("+");
-  const error = validateAction(1, value, info.maxValue);
-  if (error) { say(error, "err"); return; }
-  cancelRecording(); modifiers.clear(); setAction(1, value);
+  if (["Control", "Alt", "Shift", "Meta", "OS"].includes(event.key) || event.repeat || event.isComposing) return;
+  // Shifted top-row symbols should use the physical digit (UK Shift+3 emits £).
+  // Keep letters and AltGraph input layout-aware.
+  const shiftedDigit = event.shiftKey && !event.getModifierState("AltGraph") &&
+    /^Digit[0-9]$/.test(event.code) && /^[\p{P}\p{S}]$/u.test(event.key);
+  const key = shiftedDigit ? event.code.slice(5) : CAPTURE_NAMES[event.key] ?? (event.key.length === 1 ? event.key.toUpperCase() : event.key);
+  const chord = [event.ctrlKey && "Ctrl", event.altKey && "Alt", event.shiftKey && "Shift", event.metaKey && "Win", key].filter(Boolean).join("+");
+  appendEditorKey(chord);
 });
 window.addEventListener("blur", cancelRecording);
 $("copyAction").addEventListener("click", () => { const target = Number($("copyTarget").value); draft[target] = [...draft[selected]]; renderPad(); say(`Đã sao chép nút ${selected} sang nút ${target}. Chưa ghi board.`); });

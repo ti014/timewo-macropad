@@ -10,18 +10,24 @@
 /* Workbench: numbered setup rail, focused editor, live device summary. */
 :root {
   color-scheme: light;
-  --bg:#edf1f5; --surface:#ffffff; --ink:#1d2b3c; --muted:#5c6b7e; --line:#cdd7e2;
-  --accent:#215ac7; --accent-ink:#ffffff; --soft:#eaf0ff; --success:#176746; --danger:#ac2635;
+  /* Light palette from the Windows app; retain the web workbench and dark mode. */
+  --bg:#f6edda; --surface:#fffdf5; --ink:#171717; --muted:#5f584c; --line:#b5a791;
+  --accent:#215ac7; --accent-ink:#ffffff; --soft:#d8efff; --success:#176746; --danger:#ac2635;
+  --control-fill:#ffd43b; --primary-fill:#ff6b9a; --selected-fill:#65cfff; --control-ink:#171717; --control-edge:#171717; --control-shadow:2px 2px 0 #171717;
   --heading:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
   --body:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; --mono:Consolas,monospace;
 }
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#141d29;--surface:#1d2938;--ink:#e7edf6;--muted:#a8b8ca;--line:#3c4d62;--accent:#9dbbff;--accent-ink:#102443;--soft:#263b5e;--success:#84d9b0;--danger:#ff9fab}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#141d29;--surface:#1d2938;--ink:#e7edf6;--muted:#a8b8ca;--line:#3c4d62;--accent:#9dbbff;--accent-ink:#102443;--soft:#263b5e;--success:#84d9b0;--danger:#ff9fab}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#141d29;--surface:#1d2938;--ink:#e7edf6;--muted:#a8b8ca;--line:#3c4d62;--accent:#9dbbff;--accent-ink:#102443;--soft:#263b5e;--success:#84d9b0;--danger:#ff9fab;--control-fill:var(--accent);--primary-fill:var(--accent);--selected-fill:var(--accent);--control-ink:var(--accent-ink);--control-edge:var(--accent);--control-shadow:none}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#141d29;--surface:#1d2938;--ink:#e7edf6;--muted:#a8b8ca;--line:#3c4d62;--accent:#9dbbff;--accent-ink:#102443;--soft:#263b5e;--success:#84d9b0;--danger:#ff9fab;--control-fill:var(--accent);--primary-fill:var(--accent);--selected-fill:var(--accent);--control-ink:var(--accent-ink);--control-edge:var(--accent);--control-shadow:none}
 *{box-sizing:border-box} [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--body);padding-block:0 24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 button,input,select,textarea{font:inherit;color:inherit}button,a,input,select,textarea,summary{touch-action:manipulation}
 button{border:1px solid transparent;background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:10px 16px;font-weight:650;cursor:pointer;line-height:1.4;min-height:42px}
 button:hover:not(:disabled){filter:brightness(.94)}button:disabled{opacity:.48;cursor:not-allowed}
+button:not(.secondary,.quiet,.pad-key,.stepper button){background:var(--control-fill);color:var(--control-ink);border-color:var(--control-edge);box-shadow:var(--control-shadow)}
+button:is(#connect,#installFirmware,.step-footer .next){background:var(--primary-fill)}
+.modifiers button.secondary[aria-pressed="true"]{background:var(--selected-fill);color:var(--control-ink);border-color:var(--control-edge)}
+.media-keys{display:flex;flex-wrap:wrap;gap:6px}
 button.secondary{background:var(--surface);border-color:var(--line);color:var(--ink)}button.quiet{background:transparent;color:var(--muted);border-color:var(--line)}button.small{font-size:13px;min-height:34px;padding:6px 10px}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}input,select,textarea{border:1px solid var(--line);border-radius:7px;background:var(--surface);padding:10px 12px;width:100%;min-width:0}textarea{resize:vertical;min-height:90px}input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent)}
 h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--heading);line-height:1.2;text-wrap:balance}h1{font-size:21px;letter-spacing:-.6px}h2{font-size:28px;letter-spacing:-.8px}h3{font-size:17px}p{max-width:70ch}a{color:var(--accent)}code,kbd{font:13px var(--mono);border:1px solid var(--line);border-radius:4px;padding:2px 5px;background:var(--bg)}small,.muted{color:var(--muted)}.eyebrow{font-size:12px;letter-spacing:1.2px;text-transform:uppercase;font-weight:700;color:var(--muted)}
@@ -107,7 +113,7 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--heading);line-height:1.2;text-wra
           <div class="editor-body">
             <div class="editor-fields"><label class="field" for="actionKind">Chức năng<select id="actionKind"></select></label><div class="field"><label for="actionValue" id="valueLabel">Giá trị</label><div class="input-action"><input id="actionValue" spellcheck="false" autocomplete="off" placeholder="Ctrl+C"><select id="holdValue" aria-label="Phím cần giữ" hidden><option>Ctrl</option><option>Alt</option><option>Shift</option><option>Win</option></select><button id="record" class="secondary small">Bắt phím</button></div><p id="actionError" class="inline-error" role="status"></p></div></div>
             <p id="actionHelp" class="action-help"></p>
-            <div id="quickPanel" class="quick-panel"><div class="section-heading"><span class="eyebrow">Phím nhanh</span><small>Chọn phím bổ trợ, rồi phím chính</small></div><div id="modifiers" class="modifiers" role="group" aria-label="Phím bổ trợ"></div><div id="quickKeys" class="quick-keys" role="group" aria-label="Phím chính"></div></div>
+            <div id="quickPanel" class="quick-panel"><div class="section-heading"><span class="eyebrow">Phím nhanh</span><small>Chọn phím bổ trợ, rồi phím chính</small></div><div id="modifiers" class="modifiers" role="group" aria-label="Phím bổ trợ"></div><div id="quickKeys" class="quick-keys" role="group" aria-label="Phím chính"></div><span class="eyebrow">Media</span><div id="mediaKeys" class="media-keys" role="group" aria-label="Phím media"></div></div>
             <div><p class="eyebrow" style="margin-bottom:8px">Gán nhanh</p><div class="presets" id="presets"></div></div>
           </div>
           <div class="editor-bottom"><span class="kbd-hint" id="editorHint">Ctrl+C là tổ hợp. 1,Enter là chuỗi phím.</span><div class="actions"><label for="copyTarget" class="muted">Sao chép sang</label><select id="copyTarget" aria-label="Nút nhận bản sao"></select><button id="copyAction" class="secondary small">Sao chép</button></div></div>
